@@ -15,8 +15,10 @@ import {
   View,
 } from 'react-native';
 
+import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
 import { createProgramacion } from '@/api/programacion';
 import { createVuelos } from '@/api/vuelos';
+import { AeropuertoInput } from '@/components/aeropuerto-input';
 import { colors } from '@/constants/theme';
 import { type DutyType, type ParsedDuty } from '@/data/flights';
 import { styles } from '@/styles/import-preview-styles';
@@ -52,6 +54,14 @@ export default function ImportPreviewScreen() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+
+  // Catalogo para las sugerencias de origen y destino. Si falla, los campos se completan a mano.
+  const [aeropuertos, setAeropuertos] = useState<Aeropuerto[]>([]);
+  useEffect(() => {
+    fetchAeropuertos()
+      .then(setAeropuertos)
+      .catch(() => {});
+  }, []);
 
   // Al abrir la pantalla: lee el archivo elegido (uri), lo parsea y guarda las filas en flights.
   useEffect(() => {
@@ -309,7 +319,7 @@ export default function ImportPreviewScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={styles.modalCard}>
-            <ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled">
               <View style={styles.dutyChips}>
                 {DUTY_TYPES.map((type) => (
                   <Pressable
@@ -345,11 +355,21 @@ export default function ImportPreviewScreen() {
                   <View style={styles.fieldRow}>
                     <View style={[styles.fieldBox, styles.halfLeft]}>
                       <Text style={styles.label}>Origen</Text>
-                      <TextInput style={styles.input} value={form.from} onChangeText={(v) => setForm((f) => ({ ...f, from: v }))} />
+                      <AeropuertoInput
+                        style={styles.input}
+                        value={form.from}
+                        onChangeText={(v) => setForm((f) => ({ ...f, from: v }))}
+                        aeropuertos={aeropuertos}
+                      />
                     </View>
                     <View style={[styles.fieldBox, styles.halfRight]}>
                       <Text style={styles.label}>Destino</Text>
-                      <TextInput style={styles.input} value={form.to} onChangeText={(v) => setForm((f) => ({ ...f, to: v }))} />
+                      <AeropuertoInput
+                        style={styles.input}
+                        value={form.to}
+                        onChangeText={(v) => setForm((f) => ({ ...f, to: v }))}
+                        aeropuertos={aeropuertos}
+                      />
                     </View>
                   </View>
 

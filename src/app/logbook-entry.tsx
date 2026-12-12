@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, SectionList, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { fetchAeropuertos } from '@/api/aeropuertos';
+import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
 import { fetchLibro, LibroError, saveHoja } from '@/api/libro';
 import { fetchVuelos } from '@/api/vuelos';
 import { hasFlown } from '@/data/flight-log';
+import { AeropuertoInput } from '@/components/aeropuerto-input';
 import { SignaturePad } from '@/components/signature-pad';
 import { colors } from '@/constants/theme';
 import { prellenarDesdeVuelo, sections, validateLogbook, type Field } from '@/logbook/logbook-form';
@@ -23,6 +24,7 @@ export default function LogbookEntryScreen() {
   const { number, date } = useLocalSearchParams<{ number?: string; date?: string }>();
   const [form, setForm] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [aeropuertos, setAeropuertos] = useState<Aeropuerto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -37,7 +39,8 @@ export default function LogbookEntryScreen() {
     const inicio = !number || !date ? Promise.reject(new Error('Falta elegir el vuelo')) : null;
 
     (inicio ?? Promise.resolve()).then(() => Promise.all([fetchVuelos(), fetchAeropuertos(), fetchLibro()])
-      .then(([vuelos, aeropuertos, hojas]) => {
+      .then(([vuelos, catalogo, hojas]) => {
+        setAeropuertos(catalogo);
         const vuelo = vuelos.find((v) => v.number === number && v.date === date);
         if (!vuelo) throw new Error('No se encontró el vuelo');
         if (!hasFlown(vuelo, new Date())) throw new Error('El vuelo todavía no se realizó: no se puede cargar su libro de vuelo');
@@ -47,7 +50,7 @@ export default function LogbookEntryScreen() {
           setEditing(true);
           setForm(guardada);
         } else {
-          const icaoPorIata = Object.fromEntries(aeropuertos.map((a) => [a.iata, a.icao]));
+          const icaoPorIata = Object.fromEntries(catalogo.map((a) => [a.iata, a.icao]));
           setForm(prellenarDesdeVuelo(vuelo, icaoPorIata));
         }
       }))
@@ -94,6 +97,15 @@ export default function LogbookEntryScreen() {
             onChange={(dataUrl) => change(item.key, dataUrl)}
             onDrawingChange={handleDrawingChange}
           />
+        ) : item.key === 'desde' || item.key === 'hasta' ? (
+          <AeropuertoInput
+            style={styles.input}
+            onChangeText={(text) => change(item.key, text)}
+            value={form[item.key] ?? ''}
+            placeholder={item.placeholder}
+            aeropuertos={aeropuertos}
+            codigo="icao"
+          />
         ) : (
           <TextInput
             style={styles.input}
@@ -127,6 +139,7 @@ export default function LogbookEntryScreen() {
         keyExtractor={(row) => row[0].key}
         style={styles.form}
         scrollEnabled={scrollEnabled}
+        keyboardShouldPersistTaps="handled"
         renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
         renderItem={({ item: row }) => (
           <View style={styles.row}>

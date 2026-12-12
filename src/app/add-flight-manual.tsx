@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleProp, Text, TextInput, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { fetchAeropuertos } from '@/api/aeropuertos';
+import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
 import { createVuelos } from '@/api/vuelos';
+import { AeropuertoInput } from '@/components/aeropuerto-input';
 import { colors } from '@/constants/theme';
 import { styles } from '@/styles/add-flight-manual-styles';
 import { type FormularioVuelo, validarVueloManual } from '@/utils/validar-vuelo-manual';
@@ -32,14 +33,15 @@ const alerta = {
 export default function AddFlightManualScreen() {
   const [form, setForm] = useState<FormularioVuelo>(FORMULARIO_VACIO);
   const [errores, setErrores] = useState<Record<string, string>>({});
-  const [iatasCargados, setIatasCargados] = useState<Set<string> | null>(null);
+  const [aeropuertos, setAeropuertos] = useState<Aeropuerto[] | null>(null);
+  const iatasCargados = useMemo(() => (aeropuertos ? new Set(aeropuertos.map((a) => a.iata)) : null), [aeropuertos]);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAeropuertos()
-      .then((aeropuertos) => setIatasCargados(new Set(aeropuertos.map((a) => a.iata))))
+      .then(setAeropuertos)
       .catch((error: Error) => setErrorCatalogo(error.message));
   }, []);
 
@@ -94,14 +96,24 @@ export default function AddFlightManualScreen() {
     return (
       <View style={estiloCaja}>
         <Text style={styles.label}>{etiqueta}</Text>
-        <TextInput
-          style={[styles.input, opciones.multilinea && styles.multilineInput]}
-          onChangeText={(texto) => cambiar(clave, texto)}
-          value={form[clave]}
-          placeholder={opciones.placeholder}
-          multiline={opciones.multilinea}
-          autoCapitalize={clave === 'number' || clave === 'from' || clave === 'to' ? 'characters' : 'sentences'}
-        />
+        {clave === 'from' || clave === 'to' ? (
+          <AeropuertoInput
+            style={styles.input}
+            onChangeText={(texto) => cambiar(clave, texto)}
+            value={form[clave]}
+            placeholder={opciones.placeholder}
+            aeropuertos={aeropuertos ?? []}
+          />
+        ) : (
+          <TextInput
+            style={[styles.input, opciones.multilinea && styles.multilineInput]}
+            onChangeText={(texto) => cambiar(clave, texto)}
+            value={form[clave]}
+            placeholder={opciones.placeholder}
+            multiline={opciones.multilinea}
+            autoCapitalize={clave === 'number' ? 'characters' : 'sentences'}
+          />
+        )}
         {errores[clave] && <Text style={{ color: colors.red, fontSize: 12, marginTop: 4 }}>{errores[clave]}</Text>}
       </View>
     );
