@@ -32,6 +32,7 @@ export default function EditFlightsScreen() {
               onChangeText={setSearch}
               value={search}
               placeholder="Buscar por n.º, ruta o día (24/08/2026)"
+              placeholderTextColor={colors.textDim}
             />
           </View>
         }

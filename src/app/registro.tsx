@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PasswordInput } from '@/components/password-input';
 import { useAuth } from '@/hooks/use-auth';
 import { styles } from '@/styles/auth-styles';
+import { colors } from '@/constants/theme';
 
 // Crear cuenta. Al registrarse la sesion queda abierta y se entra directo a la app.
 export default function RegistroScreen() {
@@ -62,16 +64,17 @@ export default function RegistroScreen() {
         value={email}
         onChangeText={setEmail}
         placeholder="piloto@mail.com"
+        placeholderTextColor={colors.textDim}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="email-address"
       />
 
       <Text style={styles.label}>Contraseña (mínimo 8 caracteres)</Text>
-      <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
+      <PasswordInput value={password} onChangeText={setPassword} />
 
       <Text style={styles.label}>Repetir contraseña</Text>
-      <TextInput style={styles.input} value={repetida} onChangeText={setRepetida} secureTextEntry autoCapitalize="none" />
+      <PasswordInput value={repetida} onChangeText={setRepetida} />
 
       <Pressable style={[styles.primaryButton, cargando && { opacity: 0.5 }]} onPress={crearCuenta} disabled={cargando}>
         <Text style={styles.primaryButtonText}>{cargando ? 'Creando…' : 'Crear cuenta'}</Text>
