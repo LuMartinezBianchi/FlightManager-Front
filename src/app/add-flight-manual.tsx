@@ -77,7 +77,7 @@ export default function AddFlightManualScreen() {
           crew: form.crew.trim(),
         },
       ]);
-      router.back();
+      router.dismissTo('/flights');
     } catch (error) {
       setErrorGuardado((error as Error).message);
       setGuardando(false);
@@ -110,6 +110,7 @@ export default function AddFlightManualScreen() {
             onChangeText={(texto) => cambiar(clave, texto)}
             value={form[clave]}
             placeholder={opciones.placeholder}
+          placeholderTextColor={colors.textDim}
             multiline={opciones.multilinea}
             autoCapitalize={clave === 'number' ? 'characters' : 'sentences'}
           />

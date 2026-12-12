@@ -112,6 +112,7 @@ export default function LogbookEntryScreen() {
             onChangeText={(text) => change(item.key, text)}
             value={form[item.key] ?? ''}
             placeholder={item.placeholder}
+            placeholderTextColor={colors.textDim}
             keyboardType={item.keyboardType}
             autoCapitalize={item.autoCapitalize ?? 'sentences'}
           />

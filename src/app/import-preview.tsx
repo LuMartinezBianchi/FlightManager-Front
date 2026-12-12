@@ -392,6 +392,7 @@ export default function ImportPreviewScreen() {
                       onChangeText={(v) => setForm((f) => ({ ...f, crew: v }))}
                       multiline
                       placeholder="Un nombre por línea"
+                      placeholderTextColor={colors.textDim}
                     />
                   </View>
                 </>
