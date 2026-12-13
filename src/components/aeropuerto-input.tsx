@@ -1,21 +1,19 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, type TextInputProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
 
 import { type Aeropuerto } from '@/api/aeropuertos';
-import { colors } from '@/constants/theme';
+import { colors, fontSize, radius, spacing } from '@/constants/theme';
 import { useDebounce } from '@/hooks/use-debounce';
 
 const ESPERA_MS = 400;
-const MAX_SUGERENCIAS = 5;
 
-// Ignora tildes y mayusculas: "cordoba" encuentra "Córdoba"
 const normalizar = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();
 
 type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
   value: string;
   onChangeText: (texto: string) => void;
   aeropuertos: Aeropuerto[];
-  codigo?: 'iata' | 'icao'; // que sigla se guarda en el campo
+  codigo?: 'iata' | 'icao';
 };
 
 // Campo de origen o destino: sugiere aeropuertos cuando el usuario deja de escribir.
@@ -24,25 +22,20 @@ export function AeropuertoInput({ value, onChangeText, aeropuertos, codigo = 'ia
   const debounced = useDebounce(value, ESPERA_MS);
   const busqueda = normalizar(debounced);
 
-  // Se busca solo si se esta escribiendo, ya hubo una pausa y la sigla todavia no esta completa
-  const buscar =
-    abierto &&
-    value === debounced &&
-    busqueda !== '' &&
-    aeropuertos.length > 0 &&
-    !aeropuertos.some((a) => a[codigo] === normalizar(value));
+  // Se busca solo si se esta escribiendo y ya hubo una pausa
+  const buscar = abierto && value === debounced && busqueda !== '' && aeropuertos.length > 0;
 
   const sugerencias = buscar
     ? aeropuertos
         .filter(
           (a) => a.iata.startsWith(busqueda) || a.icao.startsWith(busqueda) || normalizar(a.name).includes(busqueda),
         )
-        .slice(0, MAX_SUGERENCIAS)
     : [];
 
   return (
     <>
       <TextInput
+        placeholderTextColor={colors.textDim}
         {...resto}
         value={value}
         autoCapitalize="characters"
@@ -56,23 +49,45 @@ export function AeropuertoInput({ value, onChangeText, aeropuertos, codigo = 'ia
           setTimeout(() => setAbierto(false), 150); // da tiempo a tocar una sugerencia
         }}
       />
-      {sugerencias.map((a) => (
-        <Pressable
-          key={a.iata}
-          style={{ paddingVertical: 8 }}
-          onPress={() => {
-            onChangeText(a[codigo]);
-            setAbierto(false);
-          }}
-        >
-          <Text style={{ color: colors.text }}>
-            {a[codigo]} · {a.name}
-          </Text>
-        </Pressable>
-      ))}
-      {buscar && sugerencias.length === 0 && (
-        <Text style={{ color: colors.textDim, paddingVertical: 8 }}>No encontramos ese aeropuerto</Text>
+      {sugerencias.length > 0 && (
+        <ScrollView style={styles.lista} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+          {sugerencias.map((a, indice) => (
+            <Pressable
+              key={a.iata}
+              style={({ pressed }) => [styles.opcion, indice > 0 && styles.separador, pressed && styles.presionada]}
+              onPress={() => {
+                onChangeText(a[codigo]);
+                setAbierto(false);
+              }}
+            >
+              <Text style={styles.sigla}>{a[codigo]}</Text>
+              <Text style={styles.nombre} numberOfLines={2}>
+                {a.name}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       )}
+      {buscar && sugerencias.length === 0 && <Text style={styles.aviso}>No encontramos ese aeropuerto</Text>}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  // Lista desplegable: altura limitada, el resto se ve deslizando
+  lista: {
+    maxHeight: 220,
+    flexGrow: 0,
+    marginTop: spacing.xs,
+    backgroundColor: colors.card2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+  },
+  opcion: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  separador: { borderTopWidth: 1, borderTopColor: colors.border },
+  presionada: { backgroundColor: colors.cyanSoft },
+  sigla: { color: colors.cyan, fontSize: fontSize.md, fontWeight: 'bold' },
+  nombre: { color: colors.textDim, fontSize: fontSize.sm },
+  aviso: { color: colors.textDim, fontSize: fontSize.sm, marginTop: spacing.xs },
+});
