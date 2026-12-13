@@ -24,6 +24,3 @@ export function useLibro() {
 
   return { hojas, loading, error };
 }
-
-// Clave de un vuelo: numero + fecha (el mismo numero puede repetirse otro dia)
-export const claveVuelo = (vuelo: { number: string; date: string }) => `${vuelo.number}|${vuelo.date}`;

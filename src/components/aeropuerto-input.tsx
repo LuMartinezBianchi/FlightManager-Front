@@ -9,7 +9,7 @@ const ESPERA_MS = 400;
 
 const normalizar = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();
 
-type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
+type Props = TextInputProps & {
   value: string;
   onChangeText: (texto: string) => void;
   aeropuertos: Aeropuerto[];
@@ -51,21 +51,24 @@ export function AeropuertoInput({ value, onChangeText, aeropuertos, codigo = 'ia
       />
       {sugerencias.length > 0 && (
         <ScrollView style={styles.lista} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-          {sugerencias.map((a, indice) => (
-            <Pressable
-              key={a.iata}
-              style={({ pressed }) => [styles.opcion, indice > 0 && styles.separador, pressed && styles.presionada]}
-              onPress={() => {
-                onChangeText(a[codigo]);
-                setAbierto(false);
-              }}
-            >
-              <Text style={styles.sigla}>{a[codigo]}</Text>
-              <Text style={styles.nombre} numberOfLines={2}>
-                {a.name}
-              </Text>
-            </Pressable>
-          ))}
+          {sugerencias.map((a, indice) => {
+            const sigla = codigo === 'icao' ? a.icao : a.iata;
+            return (
+              <Pressable
+                key={a.iata}
+                style={({ pressed }) => [styles.opcion, indice > 0 && styles.separador, pressed && styles.presionada]}
+                onPress={() => {
+                  onChangeText(sigla);
+                  setAbierto(false);
+                }}
+              >
+                <Text style={styles.sigla}>{sigla}</Text>
+                <Text style={styles.nombre} numberOfLines={2}>
+                  {a.name}
+                </Text>
+              </Pressable>
+            );
+          })}
         </ScrollView>
       )}
       {buscar && sugerencias.length === 0 && <Text style={styles.aviso}>No encontramos ese aeropuerto</Text>}

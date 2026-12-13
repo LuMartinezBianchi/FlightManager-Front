@@ -2,6 +2,8 @@
 // Vive fuera de src/app/ porque es logica del formulario, no una pantalla.
 import type { KeyboardTypeOptions } from 'react-native';
 
+import { textoAFecha } from '@/utils/fecha-hora';
+
 export type Field = {
   key: string;
   label: string;
@@ -9,8 +11,8 @@ export type Field = {
   required?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'characters' | 'none';
-  // 'signature' muestra el pad de firma en lugar de un campo de texto
-  kind?: 'signature';
+  // 'signature' muestra el pad de firma; 'date' y 'time' abren el selector; 'duration' pone los ":" solo
+  kind?: 'signature' | 'date' | 'time' | 'duration';
   // Un campo solo en su fila ocupa media fila, igual que los que van de a dos
   half?: boolean;
   check?: (value: string) => string | null;
@@ -23,8 +25,6 @@ const TIEMPO = /^\d{1,2}:[0-5]\d$/;
 const OACI = /^[A-Z]{4}$/;
 const MATRICULA = /^[A-Z0-9-]{4,10}$/;
 const MARCA = /^[A-Z0-9-]{2,10}$/;
-
-const ANIO_ACTUAL = new Date().getFullYear();
 
 function entero(min: number, max: number) {
   return (value: string) => {
@@ -60,18 +60,15 @@ export const sections: Section[] = [
     title: 'Itinerario',
     rows: [
       [
-        { key: 'anio', label: 'Año', required: true, keyboardType: 'number-pad', check: entero(2000, ANIO_ACTUAL) },
-        { key: 'dia', label: 'Día', required: true, keyboardType: 'number-pad', check: entero(1, 31) },
-      ],
-      [
-        { key: 'mes', label: 'Mes', required: true, keyboardType: 'number-pad', check: entero(1, 12) },
-        { key: 'horaSalida', label: 'Hora de salida', placeholder: '--:--', required: true, keyboardType: 'numbers-and-punctuation', check: hora },
+        // fecha, desde y hasta son los del vuelo: si se cambian aca, se actualiza el vuelo
+        { key: 'fecha', label: 'Fecha', required: true, kind: 'date' },
+        { key: 'horaSalida', label: 'Hora de salida', placeholder: '--:--', required: true, kind: 'time', check: hora },
       ],
       [
         { key: 'desde', label: 'Desde (OACI)', placeholder: 'SAEZ', required: true, autoCapitalize: 'characters', check: oaci },
         { key: 'hasta', label: 'Hasta (OACI)', placeholder: 'SACO', required: true, autoCapitalize: 'characters', check: oaci },
       ],
-      [{ key: 'horaLlegada', label: 'Hora de llegada', placeholder: '--:--', required: true, half: true, keyboardType: 'numbers-and-punctuation', check: hora }],
+      [{ key: 'horaLlegada', label: 'Hora de llegada', placeholder: '--:--', required: true, half: true, kind: 'time', check: hora }],
     ],
   },
   {
@@ -95,20 +92,20 @@ export const sections: Section[] = [
     title: 'Tiempos de vuelo',
     rows: [
       [
-        { key: 'sobreDiaPiloto', label: 'Sobre aeródromo, día (piloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
-        { key: 'sobreDiaCopiloto', label: 'Sobre aeródromo, día (copiloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
+        { key: 'sobreDiaPiloto', label: 'Sobre aeródromo, día (piloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
+        { key: 'sobreDiaCopiloto', label: 'Sobre aeródromo, día (copiloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
       ],
       [
-        { key: 'sobreNochePiloto', label: 'Sobre aeródromo, noche (piloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
-        { key: 'sobreNocheCopiloto', label: 'Sobre aeródromo, noche (copiloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
+        { key: 'sobreNochePiloto', label: 'Sobre aeródromo, noche (piloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
+        { key: 'sobreNocheCopiloto', label: 'Sobre aeródromo, noche (copiloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
       ],
       [
-        { key: 'travesiaDiaPiloto', label: 'Travesía, día (piloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
-        { key: 'travesiaDiaCopiloto', label: 'Travesía, día (copiloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
+        { key: 'travesiaDiaPiloto', label: 'Travesía, día (piloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
+        { key: 'travesiaDiaCopiloto', label: 'Travesía, día (copiloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
       ],
       [
-        { key: 'travesiaNochePiloto', label: 'Travesía, noche (piloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
-        { key: 'travesiaNocheCopiloto', label: 'Travesía, noche (copiloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
+        { key: 'travesiaNochePiloto', label: 'Travesía, noche (piloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
+        { key: 'travesiaNocheCopiloto', label: 'Travesía, noche (copiloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
       ],
     ],
   },
@@ -122,32 +119,32 @@ export const sections: Section[] = [
   },
   {
     title: 'Instrucción de vuelo',
-    rows: [[{ key: 'instruccion', label: 'Tiempo', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo }]],
+    rows: [[{ key: 'instruccion', label: 'Tiempo', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo }]],
   },
   {
     title: 'Multimotor',
-    rows: [[{ key: 'multimotor', label: 'Tiempo', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo }]],
+    rows: [[{ key: 'multimotor', label: 'Tiempo', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo }]],
   },
   {
     title: 'Reactor',
-    rows: [[{ key: 'reactor', label: 'Tiempo', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo }]],
+    rows: [[{ key: 'reactor', label: 'Tiempo', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo }]],
   },
   {
     title: 'Turbohélice',
-    rows: [[{ key: 'turbohelice', label: 'Tiempo', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo }]],
+    rows: [[{ key: 'turbohelice', label: 'Tiempo', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo }]],
   },
   {
     title: 'Adiestrador terrestre',
-    rows: [[{ key: 'adiestradorTerrestre', label: 'Tiempo', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo }]],
+    rows: [[{ key: 'adiestradorTerrestre', label: 'Tiempo', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo }]],
   },
   {
     title: 'Discriminación de tiempos de vuelo',
     rows: [
       [
-        { key: 'instrumentoRealPiloto', label: 'Vuelo por instrumentos, real (piloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
-        { key: 'instrumentoRealCopiloto', label: 'Vuelo por instrumentos, real (copiloto)', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo },
+        { key: 'instrumentoRealPiloto', label: 'Vuelo por instrumentos, real (piloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
+        { key: 'instrumentoRealCopiloto', label: 'Vuelo por instrumentos, real (copiloto)', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo },
       ],
-      [{ key: 'instrumentoCapota', label: 'Vuelo por instrumentos, capota', placeholder: 'h:mm', keyboardType: 'numbers-and-punctuation', check: tiempo }],
+      [{ key: 'instrumentoCapota', label: 'Vuelo por instrumentos, capota', placeholder: 'hh:mm', kind: 'duration', keyboardType: 'number-pad', check: tiempo }],
     ],
   },
   {
@@ -175,15 +172,12 @@ export function validateLogbook(form: Record<string, string>): Record<string, st
   }
 
   // Fecha: que exista en el calendario y no sea futura
-  if (!errors.anio && !errors.mes && !errors.dia) {
-    const anio = Number(form.anio);
-    const mes = Number(form.mes);
-    const dia = Number(form.dia);
-    const fecha = new Date(anio, mes - 1, dia);
-    if (fecha.getDate() !== dia || fecha.getMonth() !== mes - 1) {
-      errors.dia = 'La fecha no existe';
+  if (!errors.fecha) {
+    const fecha = textoAFecha(form.fecha);
+    if (!fecha) {
+      errors.fecha = 'La fecha no existe';
     } else if (fecha > new Date()) {
-      errors.dia = 'La fecha no puede ser futura';
+      errors.fecha = 'La fecha no puede ser futura';
     }
   }
 
@@ -203,8 +197,8 @@ export function validateLogbook(form: Record<string, string>): Record<string, st
 // rojo: sin hoja guardada (o falta algo obligatorio, firma incluida) · amarillo: solo lo obligatorio · verde: hoja completa
 export type EstadoLibro = 'rojo' | 'amarillo' | 'verde';
 
-const vacio = (hoja: Record<string, string>, key: string) => !(hoja[key] ?? '').trim();
-const algunoCargado = (hoja: Record<string, string>, keys: string[]) => keys.some((key) => !vacio(hoja, key));
+const vacio = (hoja: Record<string, string | number>, key: string) => !String(hoja[key] ?? '').trim();
+const algunoCargado = (hoja: Record<string, string | number>, keys: string[]) => keys.some((key) => !vacio(hoja, key));
 
 const TRAVESIA_O_SOBRE = [
   'sobreDiaPiloto', 'sobreDiaCopiloto', 'sobreNochePiloto', 'sobreNocheCopiloto',
@@ -212,7 +206,7 @@ const TRAVESIA_O_SOBRE = [
 ];
 const DISCRIMINACION = ['instrumentoRealPiloto', 'instrumentoRealCopiloto', 'instrumentoCapota'];
 
-export function estadoLibro(hoja: Record<string, string> | undefined): EstadoLibro {
+export function estadoLibro(hoja: Record<string, string | number> | undefined): EstadoLibro {
   if (!hoja) return 'rojo';
 
   const obligatorios = sections.flatMap((section) => section.rows.flat()).filter((field) => field.required);
@@ -232,11 +226,8 @@ type DatosVuelo = { date: string; from: string; to: string; aircraft: string | n
 // Completa lo que se sabe del vuelo. Las horas de salida y llegada las carga el piloto.
 // icaoPorIata sale del catalogo de aeropuertos.
 export function prellenarDesdeVuelo(vuelo: DatosVuelo, icaoPorIata: Record<string, string>): Record<string, string> {
-  const [anio, mes, dia] = vuelo.date.split('-').map(Number);
   const form: Record<string, string> = {
-    anio: String(anio),
-    mes: String(mes),
-    dia: String(dia),
+    fecha: vuelo.date,
     desde: icaoPorIata[vuelo.from] ?? '',
     hasta: icaoPorIata[vuelo.to] ?? '',
   };

@@ -18,6 +18,7 @@ import {
 import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
 import { importarRoster } from '@/api/importar';
 import { AeropuertoInput } from '@/components/aeropuerto-input';
+import { DateTimeField } from '@/components/date-time-field';
 import { colors } from '@/constants/theme';
 import { type DutyType, type ParsedDuty } from '@/data/flights';
 import { styles } from '@/styles/import-preview-styles';
@@ -332,7 +333,7 @@ export default function ImportPreviewScreen() {
 
               <View style={styles.fieldBox}>
                 <Text style={styles.label}>Fecha</Text>
-                <TextInput style={styles.input} value={form.date} onChangeText={(v) => setForm((f) => ({ ...f, date: v }))} />
+                <DateTimeField mode="date" style={styles.input} value={form.date} onChange={(v) => setForm((f) => ({ ...f, date: v }))} />
               </View>
 
               {isFlightType && (
@@ -372,11 +373,11 @@ export default function ImportPreviewScreen() {
                   <View style={styles.fieldRow}>
                     <View style={[styles.fieldBox, styles.halfLeft]}>
                       <Text style={styles.label}>Salida (hora local)</Text>
-                      <TextInput style={styles.input} value={form.dep} onChangeText={(v) => setForm((f) => ({ ...f, dep: v }))} />
+                      <DateTimeField mode="time" style={styles.input} value={form.dep} onChange={(v) => setForm((f) => ({ ...f, dep: v }))} />
                     </View>
                     <View style={[styles.fieldBox, styles.halfRight]}>
                       <Text style={styles.label}>Llegada (hora local)</Text>
-                      <TextInput style={styles.input} value={form.arr} onChangeText={(v) => setForm((f) => ({ ...f, arr: v }))} />
+                      <DateTimeField mode="time" style={styles.input} value={form.arr} onChange={(v) => setForm((f) => ({ ...f, arr: v }))} />
                     </View>
                   </View>
 

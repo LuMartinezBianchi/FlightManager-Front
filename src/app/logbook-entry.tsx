@@ -4,24 +4,27 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, SectionList, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
+import { fetchAeropuertos, type Aeropuerto } from '@/api/aeropuertos';
 import { fetchLibro, LibroError, saveHoja } from '@/api/libro';
 import { fetchVuelos } from '@/api/vuelos';
-import { hasFlown } from '@/data/flight-log';
 import { AeropuertoInput } from '@/components/aeropuerto-input';
+import { DateTimeField } from '@/components/date-time-field';
 import { SignaturePad } from '@/components/signature-pad';
 import { colors } from '@/constants/theme';
+import { hasFlown } from '@/data/flight-log';
 import { prellenarDesdeVuelo, sections, validateLogbook, type Field } from '@/logbook/logbook-form';
 import { styles } from '@/styles/logbook-entry-styles';
+import { conDosPuntos } from '@/utils/fecha-hora';
 
 const errorText = { color: colors.red, fontSize: 12, marginTop: 4 };
 
 // Formulario del libro de vuelo, con los campos de la hoja en su orden.
-// Recibe numero y fecha del vuelo. Si ya tiene hoja guardada la muestra; si no, la arma con lo que se sabe del vuelo
+// Recibe el id del vuelo. Si ya tiene hoja guardada la muestra; si no, la arma con lo que se sabe del vuelo
 // (fecha, aeropuertos en OACI y avion). Las horas de salida y llegada las completa el piloto.
 
 export default function LogbookEntryScreen() {
-  const { number, date } = useLocalSearchParams<{ number?: string; date?: string }>();
+  const params = useLocalSearchParams<{ vueloId?: string }>();
+  const vueloId = Number(params.vueloId) || null;
   const [form, setForm] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [aeropuertos, setAeropuertos] = useState<Aeropuerto[]>([]);
@@ -30,25 +33,29 @@ export default function LogbookEntryScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [fechaDelVuelo, setFechaDelVuelo] = useState('');
+  
   // Mientras se firma, la lista no debe scrollear
   const [scrollEnabled, setScrollEnabled] = useState(true);
   const handleDrawingChange = useCallback((drawing: boolean) => setScrollEnabled(!drawing), []);
 
   useEffect(() => {
-    // Sin numero y fecha no hay vuelo que cargar: se rechaza igual que cualquier otro error de carga
-    const inicio = !number || !date ? Promise.reject(new Error('Falta elegir el vuelo')) : null;
+    // Sin id no hay vuelo que cargar: se rechaza igual que cualquier otro error de carga
+    const inicio = !vueloId ? Promise.reject(new Error('Falta elegir el vuelo')) : null;
 
     (inicio ?? Promise.resolve()).then(() => Promise.all([fetchVuelos(), fetchAeropuertos(), fetchLibro()])
       .then(([vuelos, catalogo, hojas]) => {
         setAeropuertos(catalogo);
-        const vuelo = vuelos.find((v) => v.number === number && v.date === date);
+        const vuelo = vuelos.find((v) => v.id === vueloId);
         if (!vuelo) throw new Error('No se encontró el vuelo');
         if (!hasFlown(vuelo, new Date())) throw new Error('El vuelo todavía no se realizó: no se puede cargar su libro de vuelo');
 
-        const guardada = hojas.find((h) => h.number === number && h.date === date);
+        setFechaDelVuelo(vuelo.date);
+
+        const guardada = hojas.find((h) => h.vueloId === vueloId);
         if (guardada) {
           setEditing(true);
-          setForm(guardada);
+          setForm(Object.fromEntries(Object.entries(guardada).map(([clave, valor]) => [clave, String(valor)])));
         } else {
           const icaoPorIata = Object.fromEntries(catalogo.map((a) => [a.iata, a.icao]));
           setForm(prellenarDesdeVuelo(vuelo, icaoPorIata));
@@ -56,7 +63,7 @@ export default function LogbookEntryScreen() {
       }))
       .catch((err: Error) => setLoadError(err.message))
       .finally(() => setLoading(false));
-  }, [number, date]);
+  }, [vueloId]);
 
   function change(key: string, text: string) {
     setForm({ ...form, [key]: text });
@@ -70,12 +77,14 @@ export default function LogbookEntryScreen() {
     const encontrados = validateLogbook(form);
     setErrors(encontrados);
     setSaveError(null);
-    if (Object.keys(encontrados).length > 0 || !number || !date) return;
+    if (Object.keys(encontrados).length > 0 || !vueloId) return;
 
     setSaving(true);
     try {
-      await saveHoja({ number, date }, form);
-      router.back();
+      await saveHoja(vueloId, form);
+      // El detalle del vuelo lo busca por numero y fecha: si la fecha cambio, se vuelve a la lista del libro
+      if (form.fecha === fechaDelVuelo) router.back();
+      else router.dismissTo('/flight-log');
     } catch (err) {
       if (err instanceof LibroError) setErrors(err.errores);
       setSaveError((err as Error).message);
@@ -97,6 +106,21 @@ export default function LogbookEntryScreen() {
             onChange={(dataUrl) => change(item.key, dataUrl)}
             onDrawingChange={handleDrawingChange}
           />
+        ) : item.kind === 'date' ? (
+          <DateTimeField
+            mode="date"
+            style={styles.input}
+            value={form[item.key] ?? ''}
+            onChange={(text) => change(item.key, text)}
+            maximumDate={new Date()}
+          />
+        ) : item.kind === 'time' ? (
+          <DateTimeField
+            mode="time"
+            style={styles.input}
+            value={form[item.key] ?? ''}
+            onChange={(text) => change(item.key, text)}
+          />
         ) : item.key === 'desde' || item.key === 'hasta' ? (
           <AeropuertoInput
             style={styles.input}
@@ -109,7 +133,7 @@ export default function LogbookEntryScreen() {
         ) : (
           <TextInput
             style={styles.input}
-            onChangeText={(text) => change(item.key, text)}
+            onChangeText={(text) => change(item.key, item.kind === 'duration' ? conDosPuntos(text) : text)}
             value={form[item.key] ?? ''}
             placeholder={item.placeholder}
             placeholderTextColor={colors.textDim}

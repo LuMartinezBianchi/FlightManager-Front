@@ -210,7 +210,7 @@ export function FlightDetail({ number, date, proximo }: { number?: string; date?
         {hasFlown(vuelo, new Date()) ? (
           <Pressable
             style={({ pressed }) => [styles.logbookBtn, pressed && { opacity: 0.8 }]}
-            onPress={() => router.push({ pathname: '/logbook-entry', params: { number: vuelo.number, date: vuelo.date } })}
+            onPress={() => router.push({ pathname: '/logbook-entry', params: { vueloId: vuelo.id } })}
           >
             <Text style={styles.logbookBtnText}>Llenar libro de vuelo</Text>
           </Pressable>

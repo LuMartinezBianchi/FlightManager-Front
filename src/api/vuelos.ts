@@ -3,6 +3,8 @@ import { API_URL } from './config';
 import { fetchConSesion } from './sesion';
 
 export type Vuelo = {
+  // vuelos.id: identifica al vuelo en el libro
+  id: number;
   number: string;
   // YYYY-MM-DD
   date: string;
@@ -16,7 +18,7 @@ export type Vuelo = {
 };
 
 // Lo que se manda para guardar un vuelo nuevo. Avion y duracion son opcionales.
-export type NuevoVuelo = Omit<Vuelo, 'duration' | 'aircraft'> & { duration?: string; aircraft?: string };
+export type NuevoVuelo = Omit<Vuelo, 'id' | 'duration' | 'aircraft'> & { duration?: string; aircraft?: string };
 
 // Arma el mensaje cuando el back rechaza el guardado: vuelos repetidos, fila con su motivo, o el error general.
 export async function mensajeDeError(response: Response): Promise<Error> {

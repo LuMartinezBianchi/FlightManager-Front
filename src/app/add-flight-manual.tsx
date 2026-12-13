@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
 import { createVuelos } from '@/api/vuelos';
 import { AeropuertoInput } from '@/components/aeropuerto-input';
+import { DateTimeField } from '@/components/date-time-field';
 import { colors } from '@/constants/theme';
 import { styles } from '@/styles/add-flight-manual-styles';
 import { type FormularioVuelo, validarVueloManual } from '@/utils/validar-vuelo-manual';
@@ -103,6 +104,14 @@ export default function AddFlightManualScreen() {
             value={form[clave]}
             placeholder={opciones.placeholder}
             aeropuertos={aeropuertos ?? []}
+          />
+        ) : clave === 'date' || clave === 'dep' || clave === 'arr' ? (
+          <DateTimeField
+            mode={clave === 'date' ? 'date' : 'time'}
+            style={styles.input}
+            value={form[clave]}
+            onChange={(texto) => cambiar(clave, texto)}
+            placeholder={opciones.placeholder}
           />
         ) : (
           <TextInput

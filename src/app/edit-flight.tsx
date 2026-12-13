@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
 import { deleteVuelo, updateVuelo, type Vuelo } from '@/api/vuelos';
 import { AeropuertoInput } from '@/components/aeropuerto-input';
+import { DateTimeField } from '@/components/date-time-field';
 import { colors } from '@/constants/theme';
 import { useVuelos } from '@/hooks/use-vuelos';
 import { styles } from '@/styles/edit-flight-styles';
@@ -120,6 +121,13 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
             value={form[clave]}
             aeropuertos={aeropuertos ?? []}
           />
+        ) : clave === 'date' || clave === 'dep' || clave === 'arr' ? (
+          <DateTimeField
+            mode={clave === 'date' ? 'date' : 'time'}
+            style={styles.input}
+            value={form[clave]}
+            onChange={(texto) => cambiar(clave, texto)}
+          />
         ) : (
           <TextInput
             style={styles.input}
@@ -183,7 +191,8 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
             </View>
             <Text style={styles.dialogTitle}>¿Eliminar vuelo {vuelo.number}?</Text>
             <Text style={styles.dialogText}>
-              Se quitará de Vuelos programados. Esta acción no se puede deshacer.
+              Se quitará de Vuelos programados, junto con su hoja del libro de vuelo si la tiene. Esta acción no se puede
+              deshacer.
             </Text>
 
             <View style={styles.dialogButtons}>
