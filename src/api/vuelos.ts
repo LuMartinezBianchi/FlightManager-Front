@@ -19,7 +19,7 @@ export type Vuelo = {
 export type NuevoVuelo = Omit<Vuelo, 'duration' | 'aircraft'> & { duration?: string; aircraft?: string };
 
 // Arma el mensaje cuando el back rechaza el guardado: vuelos repetidos, fila con su motivo, o el error general.
-async function mensajeDeError(response: Response): Promise<Error> {
+export async function mensajeDeError(response: Response): Promise<Error> {
   const body = await response.json();
 
   if (body.duplicados) {

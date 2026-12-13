@@ -16,8 +16,7 @@ import {
 } from 'react-native';
 
 import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
-import { createProgramacion } from '@/api/programacion';
-import { createVuelos } from '@/api/vuelos';
+import { importarRoster } from '@/api/importar';
 import { AeropuertoInput } from '@/components/aeropuerto-input';
 import { colors } from '@/constants/theme';
 import { type DutyType, type ParsedDuty } from '@/data/flights';
@@ -98,21 +97,18 @@ export default function ImportPreviewScreen() {
 
   const canImport = grouped.validFlights.length > 0 && grouped.errorRows.length === 0;
 
-  // Primero guarda el tipo de cada dia que no es un vuelo comun (deadhead, reserva, franco, sin asignar); si el dia ya
-  // estaba, solo le cambia el tipo. Despues guarda todos los vuelos juntos: si uno falla (ej. vuelo repetido), la API no guarda ninguno.
+  // Manda en un solo pedido el tipo de cada dia que no es un vuelo comun (deadhead, reserva, franco, sin asignar) y
+  // todos los vuelos. La API guarda todo o nada: si algo falla (ej. vuelo repetido), no queda nada a medias.
   async function importar() {
     setImporting(true);
     setImportError(null);
     try {
-      // dias sin vuelo
-      await createProgramacion(
+      await importarRoster(
+        // dias sin vuelo
         flights
           .filter((duty) => !duty.error && duty.dutyType !== 'vuelo')
           .map((duty) => ({ date: duty.date, type: duty.dutyType })),
-      );
-
-      // dias con vuelo
-      await createVuelos(
+        // dias con vuelo
         grouped.validFlights.flatMap((duty) =>
           duty.flight
             ? [
