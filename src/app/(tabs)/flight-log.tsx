@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { exportLibro } from '@/api/libro';
 import { hasFlown, sumHours } from '@/data/flight-log';
-import { claveVuelo, useLibro } from '@/hooks/use-libro';
+import { useLibro } from '@/hooks/use-libro';
 import { tituloDia, useVuelos } from '@/hooks/use-vuelos';
 import { estadoLibro, type EstadoLibro } from '@/logbook/logbook-form';
 import { styles } from '@/styles/flight-log-styles';
@@ -25,17 +25,17 @@ export default function FlightLogScreen() {
   const { vuelos, loading, error } = useVuelos();
   const { hojas } = useLibro();
   const [editing, setEditing] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
   const [exporting, setExporting] = useState(false);
 
   // Solo los vuelos que ya aterrizaron a la hora en la que se mira la pantalla, los mas recientes primero
   const records = useMemo(() => {
     const ahora = new Date();
-    const hojaPorVuelo = new Map(hojas.map((h) => [claveVuelo({ number: h.number, date: h.date }), h]));
+    const hojaPorVuelo = new Map(hojas.map((h) => [h.vueloId, h]));
     return vuelos
       .filter((v) => hasFlown(v, ahora))
       .reverse()
-      .map((vuelo) => ({ vuelo, key: claveVuelo(vuelo), status: estadoLibro(hojaPorVuelo.get(claveVuelo(vuelo))) }));
+      .map((vuelo) => ({ vuelo, key: vuelo.id, status: estadoLibro(hojaPorVuelo.get(vuelo.id)) }));
   }, [vuelos, hojas]);
 
   // Solo se pueden exportar los vuelos con la hoja completa (verde)
@@ -44,7 +44,7 @@ export default function FlightLogScreen() {
   const allSelected = selectable.length > 0 && selectedKeys.length === selectable.length;
   const selectedRecords = selectable.filter((r) => selectedKeys.includes(r.key));
 
-  function toggle(key: string) {
+  function toggle(key: number) {
     if (selected.includes(key)) {
       setSelected(selected.filter((k) => k !== key));
     } else {
@@ -57,7 +57,7 @@ export default function FlightLogScreen() {
   async function exportar() {
     setExporting(true);
     try {
-      await exportLibro(selectedRecords.map((r) => ({ number: r.vuelo.number, date: r.vuelo.date })));
+      await exportLibro(selectedRecords.map((r) => r.vuelo.id));
     } catch (err) {
       Alert.alert('No se pudo exportar', (err as Error).message);
     } finally {
@@ -86,7 +86,7 @@ export default function FlightLogScreen() {
 
       <FlatList
         data={records}
-        keyExtractor={(item) => item.key}
+        keyExtractor={(item) => String(item.key)}
         style={styles.list}
         ListEmptyComponent={
           <Text style={styles.subtitle}>
@@ -144,7 +144,7 @@ export default function FlightLogScreen() {
                 <Pressable
                   style={styles.pencil}
                   onPress={() =>
-                    router.push({ pathname: '/logbook-entry', params: { number: vuelo.number, date: vuelo.date } })
+                    router.push({ pathname: '/logbook-entry', params: { vueloId: vuelo.id } })
                   }
                 >
                   <Ionicons name="pencil" size={16} style={styles.pencilIcon} />

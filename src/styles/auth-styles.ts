@@ -20,6 +20,20 @@ export const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
 
+  // Campo de contraseña (components/password-input.tsx): el borde y el fondo van en
+  // la fila, asi el texto y el ojo se ven como un solo campo.
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    marginBottom: spacing.md,
+  },
+  passwordInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: fontSize.md, padding: spacing.md },
+  passwordButton: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+
   error: { backgroundColor: colors.redSoft, borderRadius: radius.sm, padding: spacing.md, marginBottom: spacing.md },
   errorText: { color: colors.red },
 

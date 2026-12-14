@@ -10,16 +10,20 @@ import {
   Pressable,
   ScrollView,
   SectionList,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 
-import { createProgramacion } from '@/api/programacion';
-import { createVuelos } from '@/api/vuelos';
+import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
+import { importarRoster } from '@/api/importar';
+import { AeropuertoInput } from '@/components/aeropuerto-input';
+import { DateTimeField } from '@/components/date-time-field';
 import { colors } from '@/constants/theme';
 import { type DutyType, type ParsedDuty } from '@/data/flights';
 import { styles } from '@/styles/import-preview-styles';
+import { fechaParaMostrar } from '@/utils/fecha-hora';
 import { buildParsedDuty, parseFlights } from '@/utils/parse-flights';
 
 const DUTY_TYPES: DutyType[] = ['vuelo', 'deadhead', 'reserva', 'franco', 'sin_asignar'];
@@ -52,6 +56,14 @@ export default function ImportPreviewScreen() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+
+  // Catalogo para las sugerencias de origen y destino. Si falla, los campos se completan a mano.
+  const [aeropuertos, setAeropuertos] = useState<Aeropuerto[]>([]);
+  useEffect(() => {
+    fetchAeropuertos()
+      .then(setAeropuertos)
+      .catch(() => {});
+  }, []);
 
   // Al abrir la pantalla: lee el archivo elegido (uri), lo parsea y guarda las filas en flights.
   useEffect(() => {
@@ -88,21 +100,18 @@ export default function ImportPreviewScreen() {
 
   const canImport = grouped.validFlights.length > 0 && grouped.errorRows.length === 0;
 
-  // Primero guarda el tipo de cada dia que no es un vuelo comun (deadhead, reserva, franco, sin asignar); si el dia ya
-  // estaba, solo le cambia el tipo. Despues guarda todos los vuelos juntos: si uno falla (ej. vuelo repetido), la API no guarda ninguno.
+  // Manda en un solo pedido el tipo de cada dia que no es un vuelo comun (deadhead, reserva, franco, sin asignar) y
+  // todos los vuelos. La API guarda todo o nada: si algo falla (ej. vuelo repetido), no queda nada a medias.
   async function importar() {
     setImporting(true);
     setImportError(null);
     try {
-      // dias sin vuelo
-      await createProgramacion(
+      await importarRoster(
+        // dias sin vuelo
         flights
           .filter((duty) => !duty.error && duty.dutyType !== 'vuelo')
           .map((duty) => ({ date: duty.date, type: duty.dutyType })),
-      );
-
-      // dias con vuelo
-      await createVuelos(
+        // dias con vuelo
         grouped.validFlights.flatMap((duty) =>
           duty.flight
             ? [
@@ -264,7 +273,7 @@ export default function ImportPreviewScreen() {
                     {item.flight.number} · {item.flight.from} → {item.flight.to}
                   </Text>
                   <Text style={styles.rowDetail}>
-                    {item.date} · {item.flight.dep} → {item.flight.arr}
+                    {fechaParaMostrar(item.date)} · {item.flight.dep} → {item.flight.arr}
                   </Text>
                   {item.error && <Text style={styles.rowHint}>Tocá para corregir</Text>}
                 </View>
@@ -276,7 +285,7 @@ export default function ImportPreviewScreen() {
               </View>
             ) : (
               <View style={styles.rowBody}>
-                <Text style={styles.rowDetail}>{item.date}</Text>
+                <Text style={styles.rowDetail}>{fechaParaMostrar(item.date)}</Text>
                 {item.error && (
                   <View style={styles.redChip}>
                     <Text style={styles.redChipText}>{item.error}</Text>
@@ -303,13 +312,19 @@ export default function ImportPreviewScreen() {
         </Pressable>
       </View>
 
-      <Modal visible={!!editing} animationType="slide" transparent onRequestClose={() => setEditing(null)}>
+      <Modal
+        visible={!!editing}
+        animationType="slide"
+        transparent
+        // Con el boton atras de Android, primero se cierra la confirmacion
+        onRequestClose={() => (deleting ? setDeleting(null) : setEditing(null))}
+      >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={styles.modalCard}>
-            <ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled">
               <View style={styles.dutyChips}>
                 {DUTY_TYPES.map((type) => (
                   <Pressable
@@ -326,7 +341,7 @@ export default function ImportPreviewScreen() {
 
               <View style={styles.fieldBox}>
                 <Text style={styles.label}>Fecha</Text>
-                <TextInput style={styles.input} value={form.date} onChangeText={(v) => setForm((f) => ({ ...f, date: v }))} />
+                <DateTimeField mode="date" style={styles.input} value={form.date} onChange={(v) => setForm((f) => ({ ...f, date: v }))} />
               </View>
 
               {isFlightType && (
@@ -334,7 +349,12 @@ export default function ImportPreviewScreen() {
                   <View style={styles.fieldRow}>
                     <View style={[styles.fieldBox, styles.halfLeft]}>
                       <Text style={styles.label}>N.º de vuelo</Text>
-                      <TextInput style={styles.input} value={form.number} onChangeText={(v) => setForm((f) => ({ ...f, number: v }))} />
+                      <TextInput
+                        style={styles.input}
+                        value={form.number}
+                        onChangeText={(v) => setForm((f) => ({ ...f, number: v.toUpperCase() }))}
+                        autoCapitalize="characters"
+                      />
                     </View>
                     <View style={[styles.fieldBox, styles.halfRight]}>
                       <Text style={styles.label}>Avión</Text>
@@ -345,22 +365,32 @@ export default function ImportPreviewScreen() {
                   <View style={styles.fieldRow}>
                     <View style={[styles.fieldBox, styles.halfLeft]}>
                       <Text style={styles.label}>Origen</Text>
-                      <TextInput style={styles.input} value={form.from} onChangeText={(v) => setForm((f) => ({ ...f, from: v }))} />
+                      <AeropuertoInput
+                        style={styles.input}
+                        value={form.from}
+                        onChangeText={(v) => setForm((f) => ({ ...f, from: v }))}
+                        aeropuertos={aeropuertos}
+                      />
                     </View>
                     <View style={[styles.fieldBox, styles.halfRight]}>
                       <Text style={styles.label}>Destino</Text>
-                      <TextInput style={styles.input} value={form.to} onChangeText={(v) => setForm((f) => ({ ...f, to: v }))} />
+                      <AeropuertoInput
+                        style={styles.input}
+                        value={form.to}
+                        onChangeText={(v) => setForm((f) => ({ ...f, to: v }))}
+                        aeropuertos={aeropuertos}
+                      />
                     </View>
                   </View>
 
                   <View style={styles.fieldRow}>
                     <View style={[styles.fieldBox, styles.halfLeft]}>
                       <Text style={styles.label}>Salida (hora local)</Text>
-                      <TextInput style={styles.input} value={form.dep} onChangeText={(v) => setForm((f) => ({ ...f, dep: v }))} />
+                      <DateTimeField mode="time" style={styles.input} value={form.dep} onChange={(v) => setForm((f) => ({ ...f, dep: v }))} />
                     </View>
                     <View style={[styles.fieldBox, styles.halfRight]}>
                       <Text style={styles.label}>Llegada (hora local)</Text>
-                      <TextInput style={styles.input} value={form.arr} onChangeText={(v) => setForm((f) => ({ ...f, arr: v }))} />
+                      <DateTimeField mode="time" style={styles.input} value={form.arr} onChange={(v) => setForm((f) => ({ ...f, arr: v }))} />
                     </View>
                   </View>
 
@@ -372,6 +402,7 @@ export default function ImportPreviewScreen() {
                       onChangeText={(v) => setForm((f) => ({ ...f, crew: v }))}
                       multiline
                       placeholder="Un nombre por línea"
+                      placeholderTextColor={colors.textDim}
                     />
                   </View>
                 </>
@@ -395,27 +426,28 @@ export default function ImportPreviewScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
 
-      <Modal visible={!!deleting} animationType="fade" transparent onRequestClose={() => setDeleting(null)}>
-        <View style={styles.overlay}>
-          <View style={styles.dialog}>
-            <View style={styles.dialogIcon}>
-              <Ionicons name="trash-outline" size={28} color={colors.red} />
-            </View>
-            <Text style={styles.dialogTitle}>¿Eliminar esta fila?</Text>
-            <Text style={styles.dialogText}>Se va a quitar de la vista previa. Esta acción no se puede deshacer.</Text>
+        {/* No es otro Modal: iOS no abre un segundo Modal hermano mientras este sigue abierto */}
+        {deleting && (
+          <View style={[StyleSheet.absoluteFill, styles.overlay]}>
+            <View style={styles.dialog}>
+              <View style={styles.dialogIcon}>
+                <Ionicons name="trash-outline" size={28} color={colors.red} />
+              </View>
+              <Text style={styles.dialogTitle}>¿Eliminar esta fila?</Text>
+              <Text style={styles.dialogText}>Se va a quitar de la vista previa. Esta acción no se puede deshacer.</Text>
 
-            <View style={styles.dialogButtons}>
-              <Pressable style={styles.cancelButton} onPress={() => setDeleting(null)}>
-                <Text style={styles.cancelButtonText}>Cancelar</Text>
-              </Pressable>
-              <Pressable style={styles.deleteButton} onPress={confirmDelete}>
-                <Text style={styles.deleteButtonText}>Eliminar</Text>
-              </Pressable>
+              <View style={styles.dialogButtons}>
+                <Pressable style={styles.cancelButton} onPress={() => setDeleting(null)}>
+                  <Text style={styles.cancelButtonText}>Cancelar</Text>
+                </Pressable>
+                <Pressable style={styles.deleteButton} onPress={confirmDelete}>
+                  <Text style={styles.deleteButtonText}>Eliminar</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
+        )}
       </Modal>
     </View>
   );

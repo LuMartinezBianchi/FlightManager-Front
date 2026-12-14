@@ -240,7 +240,7 @@ function mapDutyType(raw: string): DutyType {
 // tanto al leer el archivo como al guardar la edicion en el modal de
 // Vista previa.
 export function buildParsedDuty(input: DutyInput): ParsedDuty {
-  const numberValue = input.numberText.trim();
+  const numberValue = input.numberText.trim().toUpperCase();
   const origin = input.originText.trim().toUpperCase();
   const destination = input.destinationText.trim().toUpperCase();
   const aircraft = input.aircraftText.trim();
@@ -270,7 +270,6 @@ export function buildParsedDuty(input: DutyInput): ParsedDuty {
   else if (!destination) error = 'Falta destino';
   else if (!isAirportCode(origin)) error = 'Código de origen inválido';
   else if (!isAirportCode(destination)) error = 'Código de destino inválido';
-  else if (origin === destination) error = 'Origen igual a destino';
   else if (!departure || !arrival) error = 'Hora inválida';
   else if (toMinutes(arrival) === toMinutes(departure)) error = 'Llegada incoherente';
 

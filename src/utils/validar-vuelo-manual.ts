@@ -44,7 +44,7 @@ export function validarVueloManual(form: FormularioVuelo, iatasCargados: Set<str
 
   const date = form.date.trim();
   if (!date) errores.date = 'Ingresá la fecha';
-  else if (!fechaValida(date)) errores.date = 'Fecha inválida (AAAA-MM-DD)';
+  else if (!fechaValida(date)) errores.date = 'Fecha inválida';
 
   const from = form.from.trim().toUpperCase();
   const to = form.to.trim().toUpperCase();
@@ -52,7 +52,6 @@ export function validarVueloManual(form: FormularioVuelo, iatasCargados: Set<str
   const errorDestino = revisarAeropuerto(to, iatasCargados);
   if (errorOrigen) errores.from = errorOrigen;
   if (errorDestino) errores.to = errorDestino;
-  if (!errorOrigen && !errorDestino && from === to) errores.to = 'El destino no puede ser igual al origen';
 
   const dep = form.dep.trim();
   const arr = form.arr.trim();

@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { fetchAeropuertos } from '@/api/aeropuertos';
+import { type Aeropuerto, fetchAeropuertos } from '@/api/aeropuertos';
 import { deleteVuelo, updateVuelo, type Vuelo } from '@/api/vuelos';
+import { AeropuertoInput } from '@/components/aeropuerto-input';
+import { DateTimeField } from '@/components/date-time-field';
 import { colors } from '@/constants/theme';
 import { useVuelos } from '@/hooks/use-vuelos';
 import { styles } from '@/styles/edit-flight-styles';
@@ -13,11 +15,11 @@ import { type FormularioVuelo, validarVueloManual } from '@/utils/validar-vuelo-
 
 const alerta = { backgroundColor: colors.redSoft, borderRadius: 8, padding: 10, marginBottom: 8 };
 
-// Editar los datos de un vuelo. Recibe numero y fecha por parametro desde Modificar vuelos.
+// Editar los datos de un vuelo. Recibe el id del vuelo desde Modificar vuelos.
 export default function EditFlightScreen() {
-  const { number, date } = useLocalSearchParams<{ number?: string; date?: string }>();
+  const { vueloId } = useLocalSearchParams<{ vueloId?: string }>();
   const { vuelos, loading } = useVuelos();
-  const vuelo = vuelos.find((v) => v.number === number && v.date === date);
+  const vuelo = vuelos.find((v) => v.id === Number(vueloId));
 
   if (!vuelo) {
     return (
@@ -28,7 +30,7 @@ export default function EditFlightScreen() {
   }
 
   // El formulario se arma una vez con los datos del vuelo; cambiar la clave reinicia el formulario
-  return <EditForm key={`${vuelo.number}-${vuelo.date}`} vuelo={vuelo} />;
+  return <EditForm key={vuelo.id} vuelo={vuelo} />;
 }
 
 function EditForm({ vuelo }: { vuelo: Vuelo }) {
@@ -43,7 +45,8 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
     crew: vuelo.crew ?? '',
   });
   const [errores, setErrores] = useState<Record<string, string>>({});
-  const [iatasCargados, setIatasCargados] = useState<Set<string> | null>(null);
+  const [aeropuertos, setAeropuertos] = useState<Aeropuerto[] | null>(null);
+  const iatasCargados = useMemo(() => (aeropuertos ? new Set(aeropuertos.map((a) => a.iata)) : null), [aeropuertos]);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   
   const [guardando, setGuardando] = useState(false);
@@ -52,7 +55,7 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
 
   useEffect(() => {
     fetchAeropuertos()
-      .then((aeropuertos) => setIatasCargados(new Set(aeropuertos.map((a) => a.iata))))
+      .then(setAeropuertos)
       .catch((error: Error) => setErrorCatalogo(error.message));
   }, []);
 
@@ -77,7 +80,7 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
     setErrorGuardado(null);
     try {
       await updateVuelo(
-        { number: vuelo.number, date: vuelo.date },
+        vuelo.id,
         {
           number: form.number.trim().toUpperCase(),
           date: form.date.trim(),
@@ -99,7 +102,7 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
   async function eliminar() {
     setConfirmando(false);
     try {
-      await deleteVuelo({ number: vuelo.number, date: vuelo.date });
+      await deleteVuelo(vuelo.id);
       router.back();
     } catch (error) {
       setErrorGuardado((error as Error).message);
@@ -111,13 +114,29 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
     return (
       <View style={[styles.fieldBox, mitad === 'izquierda' && styles.halfLeft, mitad === 'derecha' && styles.halfRight]}>
         <Text style={styles.label}>{etiqueta}</Text>
-        <TextInput
-          style={styles.input}
-          onChangeText={(texto) => cambiar(clave, texto)}
-          value={form[clave]}
-          multiline={multilinea}
-          autoCapitalize={clave === 'number' || clave === 'from' || clave === 'to' ? 'characters' : 'sentences'}
-        />
+        {clave === 'from' || clave === 'to' ? (
+          <AeropuertoInput
+            style={styles.input}
+            onChangeText={(texto) => cambiar(clave, texto)}
+            value={form[clave]}
+            aeropuertos={aeropuertos ?? []}
+          />
+        ) : clave === 'date' || clave === 'dep' || clave === 'arr' ? (
+          <DateTimeField
+            mode={clave === 'date' ? 'date' : 'time'}
+            style={styles.input}
+            value={form[clave]}
+            onChange={(texto) => cambiar(clave, texto)}
+          />
+        ) : (
+          <TextInput
+            style={styles.input}
+            onChangeText={(texto) => cambiar(clave, clave === 'number' ? texto.toUpperCase() : texto)}
+            value={form[clave]}
+            multiline={multilinea}
+            autoCapitalize={clave === 'number' ? 'characters' : 'sentences'}
+          />
+        )}
         {errores[clave] && <Text style={{ color: colors.red, fontSize: 12, marginTop: 4 }}>{errores[clave]}</Text>}
       </View>
     );
@@ -172,7 +191,8 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
             </View>
             <Text style={styles.dialogTitle}>¿Eliminar vuelo {vuelo.number}?</Text>
             <Text style={styles.dialogText}>
-              Se quitará de Vuelos programados. Esta acción no se puede deshacer.
+              Se quitará de Vuelos programados, junto con su hoja del libro de vuelo si la tiene. Esta acción no se puede
+              deshacer.
             </Text>
 
             <View style={styles.dialogButtons}>

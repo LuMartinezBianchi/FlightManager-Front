@@ -44,7 +44,8 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-sharing",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -95,14 +95,14 @@ function CrewItem({ name, isLast }: { name: string; isLast: boolean }) {
 // -----------------------------------------------------------------------------
 
 
-export function FlightDetail({ number, date, proximo }: { number?: string; date?: string; proximo?: boolean }) {
+export function FlightDetail({ vueloId, proximo }: { vueloId?: number; proximo?: boolean }) {
   const router = useRouter();
   // La pestaña "Próx. vuelo" no tiene header y necesita el margen de arriba (notch);
   // el detalle abierto desde la lista ya lo tiene dentro del header del Stack, y si no se duplica.
   const bordes = proximo ? (['top'] as const) : [];
 
   const { vuelos, loading, error } = useVuelos();
-  const vuelo = proximo ? proximoVuelo(vuelos) : vuelos.find((v) => v.number === number && v.date === date);
+  const vuelo = proximo ? proximoVuelo(vuelos) : vuelos.find((v) => v.id === vueloId);
   
   const meteo = useMeteo([vuelo?.from, vuelo?.to]);
 
@@ -110,16 +110,18 @@ export function FlightDetail({ number, date, proximo }: { number?: string; date?
   const [mapaError, setMapaError] = useState<string | null>(null);
 
   
-  const numeroVuelo = vuelo?.number;
-  const fechaVuelo = vuelo?.date;
-  
-  useEffect(() => {
-    if (!numeroVuelo || !fechaVuelo) return;
+  const idVuelo = vuelo?.id;
+  const origen = vuelo?.from;
+  const destino = vuelo?.to;
 
-    fetchMapaVuelo(numeroVuelo, fechaVuelo)
+  // Tambien se vuelve a pedir si cambia la ruta (se puede corregir desde el libro de vuelo)
+  useEffect(() => {
+    if (!idVuelo) return;
+
+    fetchMapaVuelo(idVuelo)
       .then(setMapa)
       .catch((error: Error) => setMapaError(error.message));
-  }, [numeroVuelo, fechaVuelo]);
+  }, [idVuelo, origen, destino]);
 
   if (!vuelo) {
     return (
@@ -210,7 +212,7 @@ export function FlightDetail({ number, date, proximo }: { number?: string; date?
         {hasFlown(vuelo, new Date()) ? (
           <Pressable
             style={({ pressed }) => [styles.logbookBtn, pressed && { opacity: 0.8 }]}
-            onPress={() => router.push({ pathname: '/logbook-entry', params: { number: vuelo.number, date: vuelo.date } })}
+            onPress={() => router.push({ pathname: '/logbook-entry', params: { vueloId: vuelo.id } })}
           >
             <Text style={styles.logbookBtnText}>Llenar libro de vuelo</Text>
           </Pressable>

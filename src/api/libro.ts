@@ -5,8 +5,11 @@ import * as Sharing from 'expo-sharing';
 import { API_URL } from './config';
 import { fetchConSesion } from './sesion';
 
-// number + date identifican el vuelo; el resto son los campos del formulario (todo texto).
-export type HojaLibro = Record<string, string>;
+// Campos del formulario (todo texto).
+export type FormularioHoja = Record<string, string>;
+
+// Hoja guardada: los campos del formulario y el id del vuelo al que pertenece.
+export type HojaLibro = Record<string, string | number> & { vueloId: number };
 
 // Error de guardado con un mensaje por campo (ej. { horaSalida: 'Hora inválida' }) para mostrarlo en el formulario.
 export class LibroError extends Error {
@@ -29,9 +32,9 @@ export async function fetchLibro(): Promise<HojaLibro[]> {
   return response.json();
 }
 
-// PUT /api/libro/:number/:fecha: guarda (o reemplaza) la hoja del vuelo.
-export async function saveHoja(vuelo: { number: string; date: string }, hoja: HojaLibro): Promise<void> {
-  const response = await fetchConSesion(`${API_URL}/api/libro/${encodeURIComponent(vuelo.number)}/${vuelo.date}`, {
+// PUT /api/libro/:vueloId: guarda (o reemplaza) la hoja del vuelo.
+export async function saveHoja(vueloId: number, hoja: FormularioHoja): Promise<void> {
+  const response = await fetchConSesion(`${API_URL}/api/libro/${vueloId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(hoja),
@@ -44,11 +47,11 @@ export async function saveHoja(vuelo: { number: string; date: string }, hoja: Ho
 }
 
 // POST /api/libro/exportar: pide el .xlsx de los vuelos elegidos, lo guarda y abre el menu de compartir.
-export async function exportLibro(vuelos: { number: string; date: string }[]): Promise<void> {
+export async function exportLibro(vueloIds: number[]): Promise<void> {
   const response = await fetchConSesion(`${API_URL}/api/libro/exportar`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(vuelos),
+    body: JSON.stringify(vueloIds),
   });
 
   if (!response.ok) {

@@ -23,7 +23,7 @@ export default function FlightsScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <SectionList
         sections={sections}
-        keyExtractor={(item) => `${item.number}-${item.date}`}
+        keyExtractor={(item) => String(item.id)}
         style={styles.list}
         ListHeaderComponent={
           <View>
@@ -48,7 +48,7 @@ export default function FlightsScreen() {
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-            onPress={() => router.push({ pathname: '/flight-detail', params: { number: item.number, date: item.date } })}
+            onPress={() => router.push({ pathname: '/flight-detail', params: { vueloId: item.id } })}
           >
             <View style={styles.row}>
               <Text style={styles.flightNumber}>Vuelo {item.number}</Text>

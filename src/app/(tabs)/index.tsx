@@ -8,7 +8,7 @@ import { colors, Tone, tones } from '@/constants/theme';
 import { buildCalendar, type DayStatus } from '@/data/calendar';
 import { flightStats, hasFlown } from '@/data/flight-log';
 import { useAuth } from '@/hooks/use-auth';
-import { claveVuelo, useLibro } from '@/hooks/use-libro';
+import { useLibro } from '@/hooks/use-libro';
 import { useProgramacion } from '@/hooks/use-programacion';
 import { proximoVuelo, useVuelos } from '@/hooks/use-vuelos';
 import { styles as authStyles } from '@/styles/auth-styles';
@@ -62,9 +62,9 @@ export default function HomeScreen() {
   }, [vuelos]);
   // Vuelos sin registrar: los que ya pasaron y todavia no tienen hoja en el libro
   const sinRegistrar = useMemo(() => {
-    const conHoja = new Set(hojas.map((h) => claveVuelo({ number: h.number, date: h.date })));
+    const conHoja = new Set(hojas.map((h) => h.vueloId));
     const ahora = new Date();
-    return vuelos.filter((v) => hasFlown(v, ahora) && !conHoja.has(claveVuelo(v))).length;
+    return vuelos.filter((v) => hasFlown(v, ahora) && !conHoja.has(v.id)).length;
   }, [vuelos, hojas]);
   // Próximo vuelo: el primero que todavía no pasó, o nada si no quedan vuelos programados
   const flight = useMemo(() => proximoVuelo(vuelos), [vuelos]);

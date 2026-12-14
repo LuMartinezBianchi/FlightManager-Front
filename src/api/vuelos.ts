@@ -1,8 +1,11 @@
 // Llamadas a la API de vuelos (los cargados por el parser o a mano).
 import { API_URL } from './config';
 import { fetchConSesion } from './sesion';
+import { fechaParaMostrar } from '@/utils/fecha-hora';
 
 export type Vuelo = {
+  // vuelos.id: identifica al vuelo en el libro
+  id: number;
   number: string;
   // YYYY-MM-DD
   date: string;
@@ -16,14 +19,14 @@ export type Vuelo = {
 };
 
 // Lo que se manda para guardar un vuelo nuevo. Avion y duracion son opcionales.
-export type NuevoVuelo = Omit<Vuelo, 'duration' | 'aircraft'> & { duration?: string; aircraft?: string };
+export type NuevoVuelo = Omit<Vuelo, 'id' | 'duration' | 'aircraft'> & { duration?: string; aircraft?: string };
 
 // Arma el mensaje cuando el back rechaza el guardado: vuelos repetidos, fila con su motivo, o el error general.
-async function mensajeDeError(response: Response): Promise<Error> {
+export async function mensajeDeError(response: Response): Promise<Error> {
   const body = await response.json();
 
   if (body.duplicados) {
-    return new Error(`Ya existen estos vuelos: ${body.duplicados.join(', ')}`);
+    return new Error(`Ya existen estos vuelos: ${fechaParaMostrar(body.duplicados.join(', '))}`);
   }
   if (body.errores) {
     return new Error(body.errores.map((e: { fila: number; mensaje: string }) => `Fila ${e.fila}: ${e.mensaje}`).join('\n'));
@@ -53,9 +56,9 @@ export async function createVuelos(vuelos: NuevoVuelo[]): Promise<void> {
   if (!response.ok) throw await mensajeDeError(response);
 }
 
-// PUT /api/vuelos/:number/:fecha: reemplaza el vuelo identificado por numero + fecha original.
-export async function updateVuelo(original: { number: string; date: string }, vuelo: NuevoVuelo): Promise<void> {
-  const response = await fetchConSesion(`${API_URL}/api/vuelos/${encodeURIComponent(original.number)}/${original.date}`, {
+// PUT /api/vuelos/:id: reemplaza el vuelo.
+export async function updateVuelo(id: number, vuelo: NuevoVuelo): Promise<void> {
+  const response = await fetchConSesion(`${API_URL}/api/vuelos/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(vuelo),
@@ -64,9 +67,9 @@ export async function updateVuelo(original: { number: string; date: string }, vu
   if (!response.ok) throw await mensajeDeError(response);
 }
 
-// DELETE /api/vuelos/:number/:fecha: borra el vuelo identificado por numero + fecha.
-export async function deleteVuelo(vuelo: { number: string; date: string }): Promise<void> {
-  const response = await fetchConSesion(`${API_URL}/api/vuelos/${encodeURIComponent(vuelo.number)}/${vuelo.date}`, {
+// DELETE /api/vuelos/:id: borra el vuelo.
+export async function deleteVuelo(id: number): Promise<void> {
+  const response = await fetchConSesion(`${API_URL}/api/vuelos/${id}`, {
     method: 'DELETE',
   });
 

@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PasswordInput } from '@/components/password-input';
 import { useAuth } from '@/hooks/use-auth';
 import { styles } from '@/styles/auth-styles';
+import { colors } from '@/constants/theme';
 
 // Iniciar sesion. Es la pantalla que se ve mientras no hay una sesion abierta.
 export default function LoginScreen() {
@@ -48,13 +50,14 @@ export default function LoginScreen() {
         value={email}
         onChangeText={setEmail}
         placeholder="piloto@mail.com"
+        placeholderTextColor={colors.textDim}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="email-address"
       />
 
       <Text style={styles.label}>Contraseña</Text>
-      <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
+      <PasswordInput value={password} onChangeText={setPassword} />
 
       <Pressable style={[styles.primaryButton, cargando && { opacity: 0.5 }]} onPress={entrar} disabled={cargando}>
         <Text style={styles.primaryButtonText}>{cargando ? 'Entrando…' : 'Iniciar sesión'}</Text>
