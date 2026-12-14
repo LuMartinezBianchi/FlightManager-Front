@@ -240,7 +240,7 @@ function mapDutyType(raw: string): DutyType {
 // tanto al leer el archivo como al guardar la edicion en el modal de
 // Vista previa.
 export function buildParsedDuty(input: DutyInput): ParsedDuty {
-  const numberValue = input.numberText.trim();
+  const numberValue = input.numberText.trim().toUpperCase();
   const origin = input.originText.trim().toUpperCase();
   const destination = input.destinationText.trim().toUpperCase();
   const aircraft = input.aircraftText.trim();

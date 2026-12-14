@@ -14,6 +14,11 @@ export function fechaATexto(fecha: Date): string {
   return `${fecha.getFullYear()}-${dosDigitos(fecha.getMonth() + 1)}-${dosDigitos(fecha.getDate())}`;
 }
 
+// "AAAA-MM-DD" -> "DD/MM/AAAA", solo para mostrar. Cualquier otro texto queda igual.
+export function fechaParaMostrar(texto: string): string {
+  return texto.replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');
+}
+
 // Devuelve el dia de hoy con esa hora, o null si el texto no es una hora valida
 export function textoAHora(texto: string): Date | null {
   const partes = texto.trim().match(/^(\d{1,2}):(\d{2})$/);

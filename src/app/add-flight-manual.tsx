@@ -116,7 +116,7 @@ export default function AddFlightManualScreen() {
         ) : (
           <TextInput
             style={[styles.input, opciones.multilinea && styles.multilineInput]}
-            onChangeText={(texto) => cambiar(clave, texto)}
+            onChangeText={(texto) => cambiar(clave, clave === 'number' ? texto.toUpperCase() : texto)}
             value={form[clave]}
             placeholder={opciones.placeholder}
           placeholderTextColor={colors.textDim}
@@ -142,7 +142,7 @@ export default function AddFlightManualScreen() {
 
         <View style={styles.row}>
           {campo('number', 'N.º de vuelo', { placeholder: 'Ej: AR1204', mitad: 'izquierda' })}
-          {campo('date', 'Fecha', { placeholder: 'AAAA-MM-DD', mitad: 'derecha' })}
+          {campo('date', 'Fecha', { placeholder: 'DD/MM/AAAA', mitad: 'derecha' })}
         </View>
 
         <View style={styles.row}>

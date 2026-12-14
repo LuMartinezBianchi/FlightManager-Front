@@ -23,6 +23,7 @@ import { DateTimeField } from '@/components/date-time-field';
 import { colors } from '@/constants/theme';
 import { type DutyType, type ParsedDuty } from '@/data/flights';
 import { styles } from '@/styles/import-preview-styles';
+import { fechaParaMostrar } from '@/utils/fecha-hora';
 import { buildParsedDuty, parseFlights } from '@/utils/parse-flights';
 
 const DUTY_TYPES: DutyType[] = ['vuelo', 'deadhead', 'reserva', 'franco', 'sin_asignar'];
@@ -272,7 +273,7 @@ export default function ImportPreviewScreen() {
                     {item.flight.number} · {item.flight.from} → {item.flight.to}
                   </Text>
                   <Text style={styles.rowDetail}>
-                    {item.date} · {item.flight.dep} → {item.flight.arr}
+                    {fechaParaMostrar(item.date)} · {item.flight.dep} → {item.flight.arr}
                   </Text>
                   {item.error && <Text style={styles.rowHint}>Tocá para corregir</Text>}
                 </View>
@@ -284,7 +285,7 @@ export default function ImportPreviewScreen() {
               </View>
             ) : (
               <View style={styles.rowBody}>
-                <Text style={styles.rowDetail}>{item.date}</Text>
+                <Text style={styles.rowDetail}>{fechaParaMostrar(item.date)}</Text>
                 {item.error && (
                   <View style={styles.redChip}>
                     <Text style={styles.redChipText}>{item.error}</Text>
@@ -348,7 +349,12 @@ export default function ImportPreviewScreen() {
                   <View style={styles.fieldRow}>
                     <View style={[styles.fieldBox, styles.halfLeft]}>
                       <Text style={styles.label}>N.º de vuelo</Text>
-                      <TextInput style={styles.input} value={form.number} onChangeText={(v) => setForm((f) => ({ ...f, number: v }))} />
+                      <TextInput
+                        style={styles.input}
+                        value={form.number}
+                        onChangeText={(v) => setForm((f) => ({ ...f, number: v.toUpperCase() }))}
+                        autoCapitalize="characters"
+                      />
                     </View>
                     <View style={[styles.fieldBox, styles.halfRight]}>
                       <Text style={styles.label}>Avión</Text>

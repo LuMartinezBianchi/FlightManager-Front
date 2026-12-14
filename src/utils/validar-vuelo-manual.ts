@@ -44,7 +44,7 @@ export function validarVueloManual(form: FormularioVuelo, iatasCargados: Set<str
 
   const date = form.date.trim();
   if (!date) errores.date = 'Ingresá la fecha';
-  else if (!fechaValida(date)) errores.date = 'Fecha inválida (AAAA-MM-DD)';
+  else if (!fechaValida(date)) errores.date = 'Fecha inválida';
 
   const from = form.from.trim().toUpperCase();
   const to = form.to.trim().toUpperCase();

@@ -1,6 +1,7 @@
 // Llamadas a la API de vuelos (los cargados por el parser o a mano).
 import { API_URL } from './config';
 import { fetchConSesion } from './sesion';
+import { fechaParaMostrar } from '@/utils/fecha-hora';
 
 export type Vuelo = {
   // vuelos.id: identifica al vuelo en el libro
@@ -25,7 +26,7 @@ export async function mensajeDeError(response: Response): Promise<Error> {
   const body = await response.json();
 
   if (body.duplicados) {
-    return new Error(`Ya existen estos vuelos: ${body.duplicados.join(', ')}`);
+    return new Error(`Ya existen estos vuelos: ${fechaParaMostrar(body.duplicados.join(', '))}`);
   }
   if (body.errores) {
     return new Error(body.errores.map((e: { fila: number; mensaje: string }) => `Fila ${e.fila}: ${e.mensaje}`).join('\n'));

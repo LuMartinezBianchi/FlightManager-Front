@@ -131,7 +131,7 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
         ) : (
           <TextInput
             style={styles.input}
-            onChangeText={(texto) => cambiar(clave, texto)}
+            onChangeText={(texto) => cambiar(clave, clave === 'number' ? texto.toUpperCase() : texto)}
             value={form[clave]}
             multiline={multilinea}
             autoCapitalize={clave === 'number' ? 'characters' : 'sentences'}

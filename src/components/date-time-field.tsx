@@ -3,7 +3,7 @@ import { Pressable, StyleProp, TextInput, TextStyle, View } from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 
 import { colors } from '@/constants/theme';
-import { fechaATexto, horaATexto, textoAFecha, textoAHora } from '@/utils/fecha-hora';
+import { fechaATexto, fechaParaMostrar, horaATexto, textoAFecha, textoAHora } from '@/utils/fecha-hora';
 
 type Props = {
   mode: 'date' | 'time';
@@ -27,8 +27,8 @@ export function DateTimeField({ mode, value, onChange, style, placeholder, minim
         <View pointerEvents="none">
           <TextInput
             style={style}
-            value={value}
-            placeholder={placeholder ?? (mode === 'date' ? 'AAAA-MM-DD' : '--:--')}
+            value={mode === 'date' ? fechaParaMostrar(value) : value}
+            placeholder={placeholder ?? (mode === 'date' ? 'DD/MM/AAAA' : '--:--')}
             placeholderTextColor={colors.textDim}
             editable={false}
           />
