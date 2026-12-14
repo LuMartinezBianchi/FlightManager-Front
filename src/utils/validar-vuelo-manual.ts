@@ -52,7 +52,6 @@ export function validarVueloManual(form: FormularioVuelo, iatasCargados: Set<str
   const errorDestino = revisarAeropuerto(to, iatasCargados);
   if (errorOrigen) errores.from = errorOrigen;
   if (errorDestino) errores.to = errorDestino;
-  if (!errorOrigen && !errorDestino && from === to) errores.to = 'El destino no puede ser igual al origen';
 
   const dep = form.dep.trim();
   const arr = form.arr.trim();

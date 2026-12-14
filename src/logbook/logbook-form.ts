@@ -185,10 +185,6 @@ export function validateLogbook(form: Record<string, string>): Record<string, st
     errors.horaLlegada = 'La llegada no puede ser igual a la salida';
   }
 
-  if (!errors.desde && !errors.hasta && form.desde === form.hasta) {
-    errors.hasta = 'El destino no puede ser igual al origen';
-  }
-
   return errors;
 }
 

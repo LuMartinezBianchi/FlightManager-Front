@@ -270,7 +270,6 @@ export function buildParsedDuty(input: DutyInput): ParsedDuty {
   else if (!destination) error = 'Falta destino';
   else if (!isAirportCode(origin)) error = 'Código de origen inválido';
   else if (!isAirportCode(destination)) error = 'Código de destino inválido';
-  else if (origin === destination) error = 'Origen igual a destino';
   else if (!departure || !arrival) error = 'Hora inválida';
   else if (toMinutes(arrival) === toMinutes(departure)) error = 'Llegada incoherente';
 

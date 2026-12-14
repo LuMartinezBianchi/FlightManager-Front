@@ -15,11 +15,11 @@ import { type FormularioVuelo, validarVueloManual } from '@/utils/validar-vuelo-
 
 const alerta = { backgroundColor: colors.redSoft, borderRadius: 8, padding: 10, marginBottom: 8 };
 
-// Editar los datos de un vuelo. Recibe numero y fecha por parametro desde Modificar vuelos.
+// Editar los datos de un vuelo. Recibe el id del vuelo desde Modificar vuelos.
 export default function EditFlightScreen() {
-  const { number, date } = useLocalSearchParams<{ number?: string; date?: string }>();
+  const { vueloId } = useLocalSearchParams<{ vueloId?: string }>();
   const { vuelos, loading } = useVuelos();
-  const vuelo = vuelos.find((v) => v.number === number && v.date === date);
+  const vuelo = vuelos.find((v) => v.id === Number(vueloId));
 
   if (!vuelo) {
     return (
@@ -30,7 +30,7 @@ export default function EditFlightScreen() {
   }
 
   // El formulario se arma una vez con los datos del vuelo; cambiar la clave reinicia el formulario
-  return <EditForm key={`${vuelo.number}-${vuelo.date}`} vuelo={vuelo} />;
+  return <EditForm key={vuelo.id} vuelo={vuelo} />;
 }
 
 function EditForm({ vuelo }: { vuelo: Vuelo }) {
@@ -80,7 +80,7 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
     setErrorGuardado(null);
     try {
       await updateVuelo(
-        { number: vuelo.number, date: vuelo.date },
+        vuelo.id,
         {
           number: form.number.trim().toUpperCase(),
           date: form.date.trim(),
@@ -102,7 +102,7 @@ function EditForm({ vuelo }: { vuelo: Vuelo }) {
   async function eliminar() {
     setConfirmando(false);
     try {
-      await deleteVuelo({ number: vuelo.number, date: vuelo.date });
+      await deleteVuelo(vuelo.id);
       router.back();
     } catch (error) {
       setErrorGuardado((error as Error).message);

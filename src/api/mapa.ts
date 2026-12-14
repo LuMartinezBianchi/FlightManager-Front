@@ -10,11 +10,9 @@ export type MapaVuelo = {
   destination: Airport;
 };
 
-// GET /api/vuelos/:number/mapa?fecha=AAAA-MM-DD: origen y destino con coordenadas.
-// La fecha elige el vuelo exacto si el numero se repite en varios dias.
-export async function fetchMapaVuelo(number: string, fecha?: string): Promise<MapaVuelo> {
-  const query = fecha ? `?fecha=${encodeURIComponent(fecha)}` : '';
-  const response = await fetchConSesion(`${API_URL}/api/vuelos/${encodeURIComponent(number)}/mapa${query}`);
+// GET /api/vuelos/:id/mapa: origen y destino con coordenadas.
+export async function fetchMapaVuelo(id: number): Promise<MapaVuelo> {
+  const response = await fetchConSesion(`${API_URL}/api/vuelos/${id}/mapa`);
 
   if (!response.ok) {
     throw new Error('No se pudo cargar el mapa');

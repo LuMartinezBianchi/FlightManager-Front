@@ -33,7 +33,6 @@ export default function LogbookEntryScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [fechaDelVuelo, setFechaDelVuelo] = useState('');
   
   // Mientras se firma, la lista no debe scrollear
   const [scrollEnabled, setScrollEnabled] = useState(true);
@@ -49,8 +48,6 @@ export default function LogbookEntryScreen() {
         const vuelo = vuelos.find((v) => v.id === vueloId);
         if (!vuelo) throw new Error('No se encontró el vuelo');
         if (!hasFlown(vuelo, new Date())) throw new Error('El vuelo todavía no se realizó: no se puede cargar su libro de vuelo');
-
-        setFechaDelVuelo(vuelo.date);
 
         const guardada = hojas.find((h) => h.vueloId === vueloId);
         if (guardada) {
@@ -82,9 +79,7 @@ export default function LogbookEntryScreen() {
     setSaving(true);
     try {
       await saveHoja(vueloId, form);
-      // El detalle del vuelo lo busca por numero y fecha: si la fecha cambio, se vuelve a la lista del libro
-      if (form.fecha === fechaDelVuelo) router.back();
-      else router.dismissTo('/flight-log');
+      router.back();
     } catch (err) {
       if (err instanceof LibroError) setErrors(err.errores);
       setSaveError((err as Error).message);

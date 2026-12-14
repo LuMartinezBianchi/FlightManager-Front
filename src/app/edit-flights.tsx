@@ -22,7 +22,7 @@ export default function EditFlightsScreen() {
     <View style={styles.screen}>
       <SectionList
         sections={filtered}
-        keyExtractor={(item) => `${item.number}-${item.date}`}
+        keyExtractor={(item) => String(item.id)}
         style={styles.list}
         ListHeaderComponent={
           <View style={styles.searchBox}>
@@ -49,7 +49,7 @@ export default function EditFlightsScreen() {
 
             <Pressable
               style={styles.editButton}
-              onPress={() => router.push({ pathname: '/edit-flight', params: { number: item.number, date: item.date } })}
+              onPress={() => router.push({ pathname: '/edit-flight', params: { vueloId: item.id } })}
             >
               <Ionicons name="pencil" size={16} color={colors.cyan} />
             </Pressable>
