@@ -128,7 +128,9 @@ export default function LogbookEntryScreen() {
         ) : (
           <TextInput
             style={styles.input}
-            onChangeText={(text) => change(item.key, item.kind === 'duration' ? conDosPuntos(text) : text)}
+            onChangeText={(text) =>
+              change(item.key, item.kind === 'duration' ? conDosPuntos(text) : item.key === 'marca' ? text.toUpperCase() : text)
+            }
             value={form[item.key] ?? ''}
             placeholder={item.placeholder}
             placeholderTextColor={colors.textDim}

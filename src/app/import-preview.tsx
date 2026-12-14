@@ -10,6 +10,7 @@ import {
   Pressable,
   ScrollView,
   SectionList,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -310,7 +311,13 @@ export default function ImportPreviewScreen() {
         </Pressable>
       </View>
 
-      <Modal visible={!!editing} animationType="slide" transparent onRequestClose={() => setEditing(null)}>
+      <Modal
+        visible={!!editing}
+        animationType="slide"
+        transparent
+        // Con el boton atras de Android, primero se cierra la confirmacion
+        onRequestClose={() => (deleting ? setDeleting(null) : setEditing(null))}
+      >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -413,27 +420,28 @@ export default function ImportPreviewScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
 
-      <Modal visible={!!deleting} animationType="fade" transparent onRequestClose={() => setDeleting(null)}>
-        <View style={styles.overlay}>
-          <View style={styles.dialog}>
-            <View style={styles.dialogIcon}>
-              <Ionicons name="trash-outline" size={28} color={colors.red} />
-            </View>
-            <Text style={styles.dialogTitle}>¿Eliminar esta fila?</Text>
-            <Text style={styles.dialogText}>Se va a quitar de la vista previa. Esta acción no se puede deshacer.</Text>
+        {/* No es otro Modal: iOS no abre un segundo Modal hermano mientras este sigue abierto */}
+        {deleting && (
+          <View style={[StyleSheet.absoluteFill, styles.overlay]}>
+            <View style={styles.dialog}>
+              <View style={styles.dialogIcon}>
+                <Ionicons name="trash-outline" size={28} color={colors.red} />
+              </View>
+              <Text style={styles.dialogTitle}>¿Eliminar esta fila?</Text>
+              <Text style={styles.dialogText}>Se va a quitar de la vista previa. Esta acción no se puede deshacer.</Text>
 
-            <View style={styles.dialogButtons}>
-              <Pressable style={styles.cancelButton} onPress={() => setDeleting(null)}>
-                <Text style={styles.cancelButtonText}>Cancelar</Text>
-              </Pressable>
-              <Pressable style={styles.deleteButton} onPress={confirmDelete}>
-                <Text style={styles.deleteButtonText}>Eliminar</Text>
-              </Pressable>
+              <View style={styles.dialogButtons}>
+                <Pressable style={styles.cancelButton} onPress={() => setDeleting(null)}>
+                  <Text style={styles.cancelButtonText}>Cancelar</Text>
+                </Pressable>
+                <Pressable style={styles.deleteButton} onPress={confirmDelete}>
+                  <Text style={styles.deleteButtonText}>Eliminar</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
+        )}
       </Modal>
     </View>
   );

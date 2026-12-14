@@ -24,7 +24,8 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TIEMPO = /^\d{1,2}:[0-5]\d$/;
 const OACI = /^[A-Z]{4}$/;
 const MATRICULA = /^[A-Z0-9-]{4,10}$/;
-const MARCA = /^[A-Z0-9-]{2,10}$/;
+// Entre 2 y 10 letras, numeros o guiones, con al menos una letra
+const MARCA = /^(?=.*[A-Z])[A-Z0-9-]{2,10}$/;
 
 function entero(min: number, max: number) {
   return (value: string) => {
