@@ -154,6 +154,42 @@ export const sections: Section[] = [
   },
 ];
 
+// Las ocho columnas de sobre aerodromo y travesia: cada minuto volado va en una sola, asi que tambien se suman
+const COLUMNAS_EXCLUYENTES = [
+  'sobreDiaPiloto', 'sobreDiaCopiloto', 'sobreNochePiloto', 'sobreNocheCopiloto',
+  'travesiaDiaPiloto', 'travesiaDiaCopiloto', 'travesiaNochePiloto', 'travesiaNocheCopiloto',
+];
+
+const aMinutos = (value: string) => {
+  const [horas, minutos] = value.split(':').map(Number);
+  return horas * 60 + minutos;
+};
+
+// Ningun tiempo de vuelo puede superar lo que va de la hora de salida a la de llegada de la hoja.
+// El adiestrador terrestre queda afuera: no es tiempo volado.
+function revisarContraDuracion(form: Record<string, string>, errors: Record<string, string>) {
+  if (errors.horaSalida || errors.horaLlegada) return;
+  // Si llega antes de la hora de salida, cruzo la medianoche
+  const duracion = (aMinutos(form.horaLlegada) - aMinutos(form.horaSalida) + 1440) % 1440;
+  const texto = `${Math.floor(duracion / 60)}:${String(duracion % 60).padStart(2, '0')}`;
+
+  const tiempos = sections
+    .flatMap((section) => section.rows.flat())
+    .filter((field) => field.kind === 'duration' && field.key !== 'adiestradorTerrestre')
+    .map((field) => field.key)
+    .filter((key) => (form[key] ?? '').trim() && !errors[key]);
+
+  for (const key of tiempos) {
+    if (aMinutos(form[key].trim()) > duracion) errors[key] = `No puede superar la duración del vuelo (${texto})`;
+  }
+
+  const columnas = tiempos.filter((key) => COLUMNAS_EXCLUYENTES.includes(key));
+  const suma = columnas.reduce((total, key) => total + aMinutos(form[key].trim()), 0);
+  if (suma > duracion) {
+    for (const key of columnas) errors[key] ??= `Sobre aeródromo y travesía suman más que el vuelo (${texto})`;
+  }
+}
+
 // Valida el formulario completo y devuelve un mensaje por campo con error (vacio si todo esta bien)
 export function validateLogbook(form: Record<string, string>): Record<string, string> {
   const errors: Record<string, string> = {};
@@ -185,6 +221,8 @@ export function validateLogbook(form: Record<string, string>): Record<string, st
   if (!errors.horaSalida && !errors.horaLlegada && form.horaSalida === form.horaLlegada) {
     errors.horaLlegada = 'La llegada no puede ser igual a la salida';
   }
+
+  revisarContraDuracion(form, errors);
 
   return errors;
 }
